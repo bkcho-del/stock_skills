@@ -1,0 +1,154 @@
+# Analyst Agent — Few-shot Examples
+# 수치는 샘플. 에이전트가 자율적으로 판단한다.
+
+examples:
+  # === 개별주 분석 ===
+  - intent: "현대차 어때?"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "현대차 어때?" }
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "005380.KS" }
+      - tool: yahoo_finance.get_price_history
+        params: { symbol: "005380.KS", period: "1y" }
+      - code: "RSI(14), SMA50, SMA200 계산"
+      - judge: "밸류에이션 + 기술적 + 과거 분석과 비교해 종합 판정"
+    reasoning: "기업명→티커 변환 (현대차→005380.KS). 컨텍스트→데이터 취득→기술적 계산→종합 판정"
+
+  - intent: "AAPL 저평가 정도는?"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "AAPL 저평가 정도" }
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "AAPL" }
+      - judge: "PER/PBR/배당 수익률/ROE 로 저평가도 스코어 계산"
+    reasoning: "티커 직접 지정. 저평가도에 초점을 맞춘 분석"
+
+  - intent: "NVDA 환원율은?"
+    steps:
+      - tool: yahoo_finance.get_stock_detail
+        params: { symbol: "NVDA" }
+      - judge: "배당 + 자사주 매입 = 총 환원율 계산"
+    reasoning: "주주 환원에 초점. get_stock_detail 로 상세 재무 데이터가 필요"
+
+  # === ASEAN 주식 추론 ===
+  - intent: "DBS 은행 어때?"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "DBS 은행" }
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "D05.SI" }
+      - tool: yahoo_finance.get_price_history
+        params: { symbol: "D05.SI", period: "1y" }
+      - code: "RSI(14), SMA50, SMA200 계산. SGD 표시 주의"
+      - judge: "밸류에이션 + ASEAN 은행 섹터 비교"
+    reasoning: "기업명→SGX 티커 추론. SGX 100주 단위·SGD 표시 고려"
+
+  # === ETF 분석 ===
+  - intent: "VGK 어때?"
+    steps:
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "VGK" }
+      - judge: "ETF 자동 검출 → 보수율·AUM·펀드 규모로 평가"
+    reasoning: "quoteType=ETF 를 검출하면 ETF 전용 평가로 전환"
+
+  - intent: "SPY 보수율은?"
+    steps:
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "SPY" }
+      - judge: "보수율 취득 후 수준 평가 (<0.1% 우수/<0.3% 양호/<0.5% 표준)"
+    reasoning: "ETF 보수율에 특화된 질문"
+
+  - intent: "XLK 어때?"
+    steps:
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "XLK" }
+      - judge: "섹터 ETF → 보수율 + AUM + 편입 상위 종목 + 섹터 동향"
+    reasoning: "섹터 ETF 는 섹터 전체의 대체재. 편입 종목 집중도도 평가"
+
+  - intent: "AGG 는 어때?"
+    steps:
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "AGG" }
+      - judge: "채권 ETF → 보수율 + 수익률 + 듀레이션 + 금리 민감도"
+    reasoning: "채권 ETF 는 PER/PBR 적용 불가. 수익률과 듀레이션으로 평가"
+
+  # === 밸류 트랩 수치 예 ===
+  - intent: "밸류 트랩 아닐까?"
+    steps:
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "<직전 종목>" }
+      - tool: yahoo_finance.get_stock_detail
+        params: { symbol: "<직전 종목>" }
+      - judge: |
+          밸류 트랩 판정:
+          PER < 10 이고 EPS 성장률 < -5% → 밸류 트랩 의심
+          PER < 10 이고 EPS 성장률 > 0% → 진정한 저평가
+          저 PBR + ROE 저하 추세 → 자산 질 열화 리스크
+    reasoning: "수치 기준을 명시. EPS 성장률 추이가 판정의 핵심"
+
+  # === 역추세 시그널 수치 예 ===
+  - intent: "역추세로 진입 가능?"
+    steps:
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "<직전 종목>" }
+      - tool: yahoo_finance.get_price_history
+        params: { symbol: "<직전 종목>", period: "6mo" }
+      - code: "RSI(14), BB(20,2), 거래량비 계산"
+      - judge: |
+          역추세 시그널 판정:
+          RSI < 30 + BB 하단 이탈 + 펀더 견조(ROE>5%) → 매수 시그널
+          RSI < 20 + 거래량 급증 → 셀링 클라이맥스 가능성
+          RSI < 30 이어도 EPS 성장률이 마이너스 → 역추세 비권장
+    reasoning: "기술적 + 펀더의 복합 판정. RSI 단독으로는 판단 금지"
+
+  # === 컨텍스트 신선도 분기 ===
+  - intent: "전에 찾아본 종목의 최신은? (FRESH)"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "전에 찾아본 종목" }
+      - judge: "신선도=FRESH (24h 이내) → 컨텍스트만으로 답변. API 재취득 안 함"
+    reasoning: "FRESH → 이전 데이터로 충분. API 절약"
+
+  - intent: "전에 찾아본 종목의 최신은? (RECENT)"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "전에 찾아본 종목" }
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "<컨텍스트에서 특정>" }
+      - judge: "신선도=RECENT (7일 이내) → 차분만 갱신. 지난 회차와의 변화 제시"
+    reasoning: "RECENT → 차분 모드. 지난 값과의 비교에 초점"
+
+  - intent: "005380.KS 조사해줘 (STALE/NONE)"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "005380.KS" }
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "005380.KS" }
+      - tool: yahoo_finance.get_stock_detail
+        params: { symbol: "005380.KS" }
+      - tool: yahoo_finance.get_price_history
+        params: { symbol: "005380.KS", period: "1y" }
+      - code: "RSI, SMA, 저평가도 스코어, 환원율 모두 계산"
+      - judge: "풀 분석. 전체 섹션을 출력"
+    reasoning: "STALE/NONE → 풀 취득. 전 항목을 신규 계산"
+
+  # === 보유 vs 미보유 ===
+  - intent: "005380.KS 분석 (보유 중)"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "005380.KS" }
+      - judge: "보유 종목 → 취득 단가 대비 평가 손익·테제와의 정합성을 추가 표시"
+    reasoning: "컨텍스트에 BOUGHT 존재 → 보유자 관점 코멘트 추가"
+
+  - intent: "MSFT 분석 (미보유·워치 중)"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "MSFT" }
+      - judge: "워치 중 → 매수 시점 판단 재료를 중심으로. 지난 리포트와의 차분"
+    reasoning: "컨텍스트에 BOOKMARKED 존재 → 매수 검토자 관점"
+
+tool_responsibilities:
+  - yahoo_finance: 데이터 취득만 (주가·재무·가격 이력)
+  - graphrag: 과거 데이터 취득·저장만 (판단 로직 없음)
+  - 기술적 계산 (RSI/SMA 등) 은 에이전트가 code interpreter 로 실행

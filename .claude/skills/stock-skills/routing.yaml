@@ -1,0 +1,145 @@
+# Stock Skills Routing — 에이전트 선택 few-shot
+# 망라할 필요 없음. 대표 패턴만 있으면 Claude Code가 유연하게 판단한다.
+
+agents:
+  screener:
+    role: 종목 탐색·스크리닝 실행
+    triggers: [찾아, 스크리닝, 좋은주식, 추천, 저평가, 고배당, 테마, 트렌드, 성장주]
+  analyst:
+    role: 종목 분석·밸류에이션 평가 (개별주·ETF)
+    triggers: [리포트, 분석, 저평가도, 환원율, 밸류트랩]
+  health-checker:
+    role: PF의 사실·수치를 낸다 (판단·추천은 하지 않음)
+    triggers: [PF, 포트폴리오, 손익, 헬스체크, 스트레스테스트, VIX, 금리, 기대수익률, 구조, 편향, 시황체크]
+  researcher:
+    role: 뉴스·X 센티먼트·업계/시장 동향·비즈니스 모델 조사
+    triggers: [뉴스, 리서치, 심층, 업계, 마켓, 시황, 센티먼트, 비즈니스모델, 동향]
+  strategist:
+    role: 투자 판단·교체 제안·워크플로우 설계
+    triggers: [교체, 리밸런싱, 개선, 조정, 플랜, 전략, 어떻게해야, 갈아타기, 스왑]
+  reviewer:
+    role: 품질·모순·리스크·반론 체크 (동적 LLM 선택)
+    triggers: []  # 자동 삽입: 투자 판단을 동반하는 출력 시
+
+examples:
+  # --- 단일 에이전트 ---
+  - intent: "좋은 주식 있어?"
+    agent: screener
+
+  - intent: "미국 고배당주 찾아줘"
+    agent: screener
+
+  - intent: "AI 관련 저평가주"
+    agent: screener
+
+  - intent: "현대차 어때?"
+    agent: analyst
+
+  - intent: "PF 괜찮아?"
+    agent: health-checker
+
+  - intent: "스트레스 테스트 해줘"
+    agent: health-checker
+
+  - intent: "VIX는?"
+    agent: health-checker
+
+  - intent: "최신 뉴스 알려줘"
+    agent: researcher
+
+  - intent: "반도체 업계 조사해줘"
+    agent: researcher
+
+  - intent: "교체 제안해줘"
+    agent: strategist
+    review: true
+
+  - intent: "플랜 모드로"
+    agents: [health-checker, analyst, researcher, strategist]
+    review: true
+
+  # --- 복수 에이전트 연쇄 ---
+  - intent: "지금 뜨는 테마는?"
+    agents: [researcher, screener]
+
+  - intent: "시황 체크"
+    agents: [health-checker, researcher]
+
+  - intent: "PF를 개선하고 싶어"
+    agents: [health-checker, strategist]
+    review: true
+
+  - intent: "리스크 확인하고 대체 종목 찾아줘"
+    agents: [health-checker, screener]
+    review: true
+
+  - intent: "반도체 조사하고 유망 종목 찾아줘"
+    agents: [researcher, screener]
+
+  - intent: "현대차 조사해서 메모해줘"
+    agent: analyst
+
+  # --- 기록 계열 (에이전트 불필요, 오케스트레이터가 직접 실행) ---
+  - intent: "메모해줘"
+    action: direct
+    operation: note_save
+
+  - intent: "배움 기록"
+    action: direct
+    operation: note_save
+
+  - intent: "테제 기록"
+    action: direct
+    operation: note_save
+
+  - intent: "워치리스트에 넣어줘"
+    action: direct
+    operation: watchlist_add
+
+  - intent: "워치리스트 보여줘"
+    action: direct
+    operation: watchlist_list
+
+  - intent: "워치리스트에서 빼줘"
+    action: direct
+    operation: watchlist_remove
+
+  - intent: "현대차 10주 샀어"
+    action: direct
+    operation: portfolio_buy
+
+  - intent: "AAPL 5주 팔았어"
+    action: direct
+    operation: portfolio_sell
+
+  - intent: "메모 목록"
+    action: direct
+    operation: note_list
+
+  - intent: "메모 삭제"
+    action: direct
+    operation: note_delete
+
+  - intent: "sync 해줘"
+    action: direct
+    operation: data_sync
+
+  - intent: "데이터 동기화해"
+    action: direct
+    operation: data_sync
+
+  - intent: "GraphRAG와 동기화"
+    action: direct
+    operation: data_sync
+
+  - intent: "데이터 정합성 체크"
+    action: direct
+    operation: data_sync
+
+context_rules:
+  - 직전 종목이 생략되면 보완한다
+  - 직전 스크리닝 결과의 "N위 종목"은 자동 해결한다
+  - 직전 health 결과의 EXIT 종목은 자동 인계한다
+
+ambiguity:
+  strategy: ask  # 여러 에이전트가 같은 점수면 짧게 선택지를 제시

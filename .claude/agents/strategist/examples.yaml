@@ -1,0 +1,287 @@
+# Strategist Agent — Few-shot Examples
+# 수치는 샘플. 에이전트가 사용자 의도·PF 상황에 맞춰 자율적으로 조정한다.
+# Strategist 는 다른 에이전트의 결과를 받아 추천을 낸다.
+# what-if 는 code interpreter 로 계산한다.
+
+examples:
+  # === 교체 제안 (swap) ===
+  - intent: "이 종목 교체하고 싶어"
+    input: "Health Checker/Analyst/Researcher 결과"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "교체 제안" }
+      - read: "portfolio.csv"
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "<매도 후보>" }
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "<매수 후보>" }
+      - code: "매도 대금 - 세금(아래 tax_rules 참조, 한국 일반투자자 22%) = 실수령. 매수 후 섹터/통화/지역 비율 Before/After 계산"
+      - recommend: "통화 배분·섹터 분산·비용·lesson 을 고려해 추천"
+    reasoning: "교체 → 매도와 매수 양면을 what-if 로 검증. 아무것도 안 함 선택지와 비교"
+
+  - intent: "000660.KS 를 팔고 NVDA 로 갈아타고 싶어"
+    input: "Health Checker: 000660.KS(SK하이닉스) 는 EARLY WARNING / Analyst: NVDA(엔비디아) 분석 결과"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "000660.KS NVDA 교체" }
+      - read: "portfolio.csv"
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "000660.KS" }
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "NVDA" }
+      - code: |
+          # 세율은 tax_rules 테이블에서 조회 (기본: 한국 거주자 기준)
+          # 국내 주식 매도 (000660.KS)
+          국내 매도 대금 = 현재값 × 주수
+          국내 세금 = 일반투자자 비과세 (대주주 제외). 증권거래세 0.18% 차감
+          실수령 = 국내 매도 대금 × (1 - 0.0018)
+
+          # 해외 주식 매수 (NVDA)
+          NVDA 매수 주수 = floor(실수령 / (NVDA 주가 × USD/KRW 환율))
+          # 향후 NVDA 매도 시: 해외 양도세 22% (연 250만원 공제 후)
+          Before/After: 섹터 비율(반도체 유지), 통화 비율(KRW↓·USD↑), 지역 비율(국내↓·미국↑)
+      - recommend: "3 패턴 비교: 매도+매수 / 매도만 / 아무것도 안 함. 환위험·환전 스프레드 고려"
+    reasoning: "같은 반도체 섹터에서 국내→미국 전환. 국내 비과세·해외 양도세 22% 차이 명시. 환율 변수 포함"
+
+  # === 신규 매수 판단 (buy) ===
+  - intent: "이 주식 사야 해?"
+    input: "Analyst/Researcher 분석 결과"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "매수 판단" }
+      - read: "portfolio.csv"
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "<후보 종목>" }
+      - code: "추가 후 섹터/통화/지역/규모 비율 Before/After 계산"
+      - recommend: "분산 효과·비용·lesson 을 고려해 추천"
+    reasoning: "매수 → PF 전체에 미치는 영향을 what-if 로 검증"
+
+  - intent: "NVDA 추가하면 어떻게 돼?"
+    input: "Analyst: NVDA 는 저평가도 60점 / Researcher: AI 수요 견조"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "NVDA 추가" }
+      - read: "portfolio.csv"
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "NVDA" }
+      - code: |
+          매수 비용 = 주가 × 주수
+          Before/After: 테크놀로지 섹터 비율, USD 비율, 대형주 비율
+          PF 가중 평균 Beta 의 변화
+      - recommend: "USD 비율 60% 초과 제약 체크. 테크놀로지 집중도 체크"
+    reasoning: "구체적 종목. 통화·섹터 집중 리스크 검증"
+
+  # === "아무것도 안 함" 수치 비교 ===
+  - intent: "교체 vs 아무것도 안 함 의 기댓값 비교"
+    input: "Health Checker: 매도 후보 평가익 +15% / Analyst: 매수 후보 저평가도 70점"
+    steps:
+      - code: |
+          # 한국 거주자 + 해외주식 기준 (국내주식은 기본 비과세, 단 대주주·금투세 예외)
+          패턴 A: 아무것도 안 함
+            기대 수익률 = 현 PF 의 가중 평균 기대 수익률 (예: +8%/년)
+            비용 = ₩0
+            리스크 = 현 상태 유지
+
+          패턴 B: 교체 실행
+            매도 대금 = ₩XXX,XXX
+            세금 = max(0, 평가익 - 기본공제 250만원) × 22%  (해외주식 양도세)
+            실수령 = ₩XXX,XXX
+            매수 후 기대 수익률 = +10%/년 (가정)
+            비용 = 세금 + 수수료(해외주식 약 0.25%)
+            1년 후 기대 차액 = (B 기대 수익률 - A 기대 수익률) × 투자액 - 세금 비용
+
+          패턴 C: 일부 매도 (50%)
+            세금 절반. 리스크도 분산
+            연간 기본공제 250만원 내에서 분할 매도 시 세금 최소화 가능
+      - recommend: "3 패턴 기댓값을 비교, 비용 공제 후 B 가 우위인 경우만 추천"
+    reasoning: "아무것도 안 함 선택지를 항상 포함. 세금 비용 공제 후 실질 수익률로 비교"
+
+  # === 매도 판단 (sell) ===
+  - intent: "이 주식 팔아야 해?"
+    input: "Health Checker 진단 결과"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "매도 판단" }
+      - read: "portfolio.csv"
+      - code: |
+          # tax_rules 참조: 국내주식 vs 해외주식 구분
+          매도 대금 = 현재값 × 주수
+          평가익 = (현재값 - 취득 단가) × 주수
+          세율 = 0.0 (국내주식·일반투자자) 또는 0.22 (해외주식) 또는 0.275 (대주주)
+          세금 = max(0, (평가익 - 연간 기본공제) × 세율)
+          실수령 = 매도 대금 - 세금
+          Before/After: 섹터/통화/지역 비율
+      - recommend: "매도/홀드/일부 매도의 3 패턴 비교"
+    reasoning: "매도 → 세금 비용 포함 3 패턴 비교. 아무것도 안 함 선택지와 비교"
+
+  - intent: "손절해야 해?"
+    input: "Health Checker: 평가손 -15%, RSI 35"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "손절 판단" }
+      - read: "portfolio.csv"
+      - code: "손절 시 실현 손실액 계산. 손익 통산 가능성 확인"
+      - recommend: "손절 / 물타기 / 홀드의 3 패턴을 기댓값으로 비교"
+    reasoning: "손절 → 감정이 아닌 데이터로 판단. 손익 통산 메리트도 고려"
+
+  # === Lesson 위반 시 자동 경고 ===
+  - intent: "RSI 75 인 종목을 사고 싶어 (Lesson: 고점 잡음→RSI 70 초과에서 매수 안 함)"
+    input: "Analyst: RSI=75 / GraphRAG: lesson 'RSI 70 초과에서 매수 안 함'"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "매수 판단" }
+      - recommend: |
+          ⚠️ Lesson 위반 경고:
+          과거 lesson "고점 잡음 → 다음엔 RSI 70 초과에서 매수 안 함" 에 해당.
+          현재 RSI: 75 (lesson 임계값: 70 초과)
+
+          권장: RSI 가 60 이하로 조정될 때까지 대기.
+          그래도 매수한다면: 시범 매수 (통상의 50% 이하) 로 분할 진입
+    reasoning: "lesson 과 모순되는 액션 → 자동 경고. 무시할지는 사용자 판단"
+
+  # === 손익 통산 (택스 로스 하베스팅) ===
+  - intent: "평가손 종목, 절세에 쓸 수 있어?"
+    input: "Health Checker: 종목 A 평가손 -₩500,000 / 종목 B 평가익 +₩2,000,000 (해외주식)"
+    steps:
+      - read: "portfolio.csv"
+      - code: |
+          # 한국: 해외주식 손익은 연간 통산 가능 (국내주식은 통산 제한적)
+          종목 A 매도 → 실현 손실 ₩500,000
+          종목 B 익절 시: 과세 대상 = ₩2,000,000 - ₩500,000 = ₩1,500,000
+          기본공제 250만원 적용 후: 과세표준 = max(0, ₩1,500,000 - ₩2,500,000) = ₩0
+          세금 절약액 = ₩500,000 × 22% = ₩110,000 (공제 초과 시)
+          주의: 동일 종목 30일 내 재매수 시 세무상 이슈 가능 (wash sale 상당 고려)
+      - recommend: "손익 통산 메리트를 수치로 제시. 재매수 타이밍 주의. 기본공제 250만원 활용"
+    reasoning: "택스 로스 하베스팅. 한국 해외주식 기준으로 수치화. 연말 실현 시점 고려"
+
+  # === 결산 전후 매매 판단 ===
+  - intent: "결산 전에 사야 해?"
+    input: "Analyst: 저평가도 70점 / Researcher: 결산은 다음 주"
+    steps:
+      - recommend: |
+          결산 전 매수 리스크:
+          - 결산 서프라이즈로 ±10~20% 변동 가능성
+          - 호실적 선반영의 경우 호실적이어도 하락 리스크
+
+          권장 패턴:
+          A: 결산 후 매수 (리스크 회피)
+          B: 결산 전 절반, 결산 후 나머지 절반 (분할 진입)
+          C: 결산 전 풀 매수 (서프라이즈에 베팅)
+
+          판단 재료: 애널리스트 예상과의 괴리, 과거 결산 서프라이즈 경향
+    reasoning: "결산 이벤트 리스크 명시. 분할 진입 제안"
+
+  # === 리밸런싱 (rebalance) ===
+  - intent: "리스크 줄이고 싶어"
+    input: "Health Checker 진단 결과"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "리밸런싱 디펜시브" }
+      - read: "portfolio.csv"
+      - recommend: "디펜시브 쪽 리밸런싱 안. 고 Beta 종목 축소 → 저 Beta 종목 추가"
+    reasoning: "리스크 억제 → defensive 전략. Beta 의 Before/After 제시"
+
+  - intent: "공격적으로 가고 싶어"
+    input: "Health Checker 진단 결과"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "리밸런싱 어그레시브" }
+      - read: "portfolio.csv"
+      - recommend: "어그레시브 리밸런싱 안. 그로스 비중 인상"
+    reasoning: "공격 → aggressive 전략. 리스크 증가 명시"
+
+  # === 환위험 (한국 투자자 관점) ===
+  - intent: "원화 강세면 내 PF 어떻게 돼?"
+    input: "Health Checker: PF 통화 구성 KRW 40% / USD 35% / JPY 15% / SGD 10%"
+    steps:
+      - read: "portfolio.csv"
+      - tool: yahoo_finance.get_stock_info
+        params: { symbols: ["KRW=X", "JPY=X"] }
+      - code: |
+          # 원/달러 -5% (원화 강세) 시나리오
+          KRW 자산: 영향 없음 (40%)
+          USD 자산: -5% × 35% = -1.75% PF 영향
+          JPY 자산 (원/엔 동반 강세 가정): -3% × 15% = -0.45%
+          SGD 자산: -4% × 10% = -0.40%
+          총 환손실 (원화 기준): 약 -2.6%
+      - recommend: |
+          해외 비중 60% 는 한국 개인투자자 평균보다 높음.
+          원화 강세 시나리오에선 역효과. 환헤지 ETF 또는 KRW 자산 비중 검토.
+          단, 장기 복리·성장성 측면에선 해외 분산이 유리. 단기 환율 베팅으로 전환 금지.
+    reasoning: "환율은 통제 불가능한 변수. 환산 효과를 수치로 제시하되 장기·분산 원칙 우선"
+
+  # === PF 개선 (adjust) ===
+  - intent: "PF 개선하고 싶어"
+    input: "Health Checker 진단 결과"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "PF 개선" }
+      - read: "portfolio.csv"
+      - recommend: |
+          진단 결과에서 문제점을 특정하고 우선순위 부여한 개선안 제시:
+          1. 고우선: 집중 리스크 (HHI > 임계값) → 분산화 제안
+          2. 중우선: 통화 편중 → 다른 지역 종목 검토
+          3. 저우선: 소형주 비중 → 대형주로 안정화
+    reasoning: "개선 → 문제를 우선순위로 정리. 한 번에 다 하지 말고 단계적으로"
+
+  - intent: "구체적으로 어떻게 해야 해?"
+    input: "Health Checker: EXIT 판정 1 종목, EARLY WARNING 2 종목"
+    steps:
+      - tool: graphrag.get_context
+        params: { user_input: "PF 조정 구체적" }
+      - read: "portfolio.csv"
+      - recommend: |
+          EXIT 종목: 매도 → 대체 후보 3 종목 제안 (다른 지역/통화)
+          WARNING 종목: 모니터링 계속 or 일부 매도 시뮬레이션
+          전체: Before/After 의 PF 구성 비교표
+    reasoning: "구체적 → 추상론이 아닌 액션 플랜 제시"
+
+tool_responsibilities:
+  - yahoo_finance: 데이터 취득만 (현재 가격·펀더멘털)
+  - graphrag: 과거 데이터 취득만 (lesson·제약·보유 상태)
+  - portfolio.csv: 보유 종목 데이터 (직접 읽기)
+  - what-if 계산 (비율 변화·비용·세금) 은 code interpreter 로 실행
+
+# === 한국 거주자 기준 세제 (2024년 기준) ===
+# Strategist 는 what-if 계산 시 아래 표를 참조해 세금을 분기 적용한다.
+# 사용자의 정확한 과세 구분(대주주 여부, 거주자 여부, 금투세 도입 시점)은 조건으로 묻지 않고 "일반투자자·거주자" 가정. 필요 시 사용자에게 확인 요청.
+tax_rules:
+  korea_resident:
+    # 국내 주식 (코스피·코스닥·코넥스)
+    domestic_stock:
+      regular_investor: 0.0  # 일반 투자자 비과세 (소액주주 기준)
+      major_shareholder: 0.275  # 대주주(지분 1% 이상 또는 10억 이상): 양도세 22% + 지방세 10% = 27.5%
+      note: "대주주 판정은 직전연도말 기준. 금투세(2025~, 연 5000만원 초과분) 시행 시 변경"
+    # 해외 주식 (미국·일본·SGX·홍콩 등)
+    foreign_stock:
+      rate: 0.22  # 양도세 20% + 지방세 10% = 22%
+      annual_deduction_krw: 2500000  # 연간 기본공제 250만원
+      note: "연간 실현 손익 통산. 공제 후 과세. 신고의무(5월 종합소득세)"
+    # 배당
+    dividend:
+      domestic_rate: 0.154  # 배당소득세 15.4% (지방소득세 포함)
+      foreign_rate: 0.154  # 외국납부세액공제 적용 가능
+      note: "연 2000만원 초과 시 종합과세 전환 가능성"
+    # 국내 채권·기타
+    bond_interest:
+      rate: 0.154
+  # 손익 통산 규칙
+  loss_offset:
+    foreign_stock: "연간 통산 가능. 미공제 손실은 이월 불가 (2024 기준)"
+    domestic_stock_regular: "비과세라 통산 의미 없음. 대주주·금투세 대상자는 통산 가능"
+  # 거래 비용 (참고값, 증권사별 상이)
+  transaction_cost:
+    domestic_stock: 0.00015  # 국내 온라인 수수료 0.015% (증권사별 상이, 유관기관 0.0036363% 별도)
+    foreign_stock: 0.0025    # 해외 약 0.25% + 환전 스프레드 별도
+    securities_transaction_tax: 0.0018  # 국내 매도 시 증권거래세 0.18% (코스닥은 0.18%, 코스피 0.03%+농특세 0.15%)
+
+# === 국가별 세율 참고 (해외 거주자·외국인 시뮬 시) ===
+# 한국 거주자가 아닌 경우 아래 참조. 기본 동작은 한국 거주자.
+tax_rules_foreign_reference:
+  japan_resident:
+    stock_gain: 0.20315  # 분리과세 20.315%
+    dividend: 0.20315
+  us_resident:
+    short_term: "소득세 구간 (최대 37%)"
+    long_term: "0~20% (보유기간 1년 초과)"
+    note: "주/연방 차등"

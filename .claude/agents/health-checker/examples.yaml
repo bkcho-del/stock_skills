@@ -1,0 +1,113 @@
+# Health Checker Agent — Few-shot Examples
+# 수치는 샘플. 사실·수치만 낸다. 판단·추천은 하지 않는다.
+
+examples:
+  # === PF 헬스체크 ===
+  - intent: "PF 괜찮아?"
+    steps:
+      - read: "portfolio.csv"
+      - tool: yahoo_finance.get_price_history
+        params: { symbols: "전 보유 종목", period: "1y" }
+      - code: "각 종목의 RSI, SMA50/200, 손익률 계산"
+      - output: "각 종목의 기술 지표·손익률·크로스 검출 결과 제시. 수치만"
+    reasoning: "사실만 제시. 좋다/나쁘다 판단은 안 함"
+
+  # === 크로스 검출 ===
+  - intent: "골든크로스인 종목 있어?"
+    steps:
+      - read: "portfolio.csv"
+      - tool: yahoo_finance.get_price_history
+        params: { symbols: "전 보유 종목", period: "1y" }
+      - code: |
+          SMA50 과 SMA200 을 계산.
+          최근 5일 사이 SMA50 이 SMA200 을 아래에서 위로 돌파 → 골든크로스
+          최근 5일 사이 SMA50 이 SMA200 을 위에서 아래로 돌파 → 데드크로스
+      - output: "크로스 이벤트 일람 (종목·날짜·타입) 을 제시. 수치만"
+    reasoning: "크로스 검출의 사실만. 매수/매도 시그널 판단은 안 함"
+
+  # === 스트레스 테스트 ===
+  - intent: "폭락하면 어떻게 돼?"
+    steps:
+      - read: "portfolio.csv"
+      - tool: yahoo_finance.get_price_history
+        params: { symbols: "전 보유 종목", period: "1y" }
+      - code: "상관 분석 + 충격 민감도 계산 + VaR 산출"
+      - output: |
+          시나리오별 손실액·VaR 을 금액으로 제시:
+          트리플 약세: -¥XXX,XXX (-X.X%)
+          테크 폭락: -¥XXX,XXX (-X.X%)
+          VaR(95%): -¥XXX,XXX / VaR(99%): -¥XXX,XXX
+          수치만
+    reasoning: "손실액을 금액과 % 둘 다 제시. 헤지 제안은 안 함"
+
+  # === PF 구조 분석 ===
+  - intent: "섹터 안 치우쳤어?"
+    steps:
+      - read: "portfolio.csv"
+      - code: "각 섹터/지역/통화/규모 비율 계산"
+      - output: "비율의 사실 제시. 수치만"
+    reasoning: "비율만 낸다. 편향 판단은 안 함"
+
+  # === 여러 지표가 모순되는 케이스 ===
+  - intent: "기술적과 펀더가 모순되는 종목은?"
+    steps:
+      - read: "portfolio.csv"
+      - tool: yahoo_finance.get_stock_info
+        params: { symbols: "전 보유 종목" }
+      - tool: yahoo_finance.get_price_history
+        params: { symbols: "전 보유 종목", period: "1y" }
+      - code: |
+          각 종목에서 아래 모순 패턴 검출:
+          RSI>70 + PER<10 → 기술적 과열 vs 펀더 저평가
+          RSI<30 + EPS 성장률>15% → 기술적 과매도 vs 펀더 양호
+          SMA 골든크로스 + 이익 감소 → 기술적 강세 vs 펀더 약세
+      - output: "모순 패턴에 해당하는 종목과 수치 제시. 수치만"
+    reasoning: "모순의 사실을 낸다. 어느 쪽이 맞는지 판단은 안 함"
+
+  # === 시황 정량 ===
+  - intent: "VIX는?"
+    steps:
+      - tool: yahoo_finance.get_stock_info
+        params: { symbol: "^VIX" }
+      - tool: yahoo_finance.get_price_history
+        params: { symbol: "^VIX", period: "3mo" }
+      - output: "현재값 + 3개월 추이 제시. 수치만"
+    reasoning: "VIX 수준의 수치만. 경계/안심 판단은 안 함"
+
+  - intent: "시황 체크"
+    steps:
+      - tool: yahoo_finance.get_stock_info
+        params: { symbols: ["^N225", "^GSPC", "^IXIC", "^VIX", "USDJPY=X", "^TNX"] }
+      - tool: yahoo_finance.get_price_history
+        params: { symbols: ["^N225", "^GSPC", "^VIX"], period: "1mo" }
+      - output: "주요 지표의 현재값·전일비·1개월 추이 제시. 수치만"
+    reasoning: "정량 데이터만. 시장 온도감 판단은 안 함"
+
+  # === 시황 + PF 상관 ===
+  - intent: "지금 시황에서 PF 영향은?"
+    steps:
+      - read: "portfolio.csv"
+      - tool: yahoo_finance.get_price_history
+        params: { symbols: "전 보유 종목 + ^N225 + ^GSPC + ^VIX + USDJPY=X", period: "3mo" }
+      - code: |
+          PF 전체 Beta (대 S&P500) 계산
+          PF 가중 평균 RSI 계산
+          PF vs 시장 지수의 상관계수 계산
+      - output: "PF 의 Beta, 가중 평균 RSI, 시장 상관 제시. 수치만"
+    reasoning: "PF 와 시장의 관계성 사실만. 대책 제안은 안 함"
+
+  # === Forecast ===
+  - intent: "기대 수익률은?"
+    steps:
+      - read: "portfolio.csv"
+      - tool: yahoo_finance.get_stock_detail
+        params: { symbols: "전 보유 종목" }
+      - code: "3 시나리오 (낙관/기본/비관) 의 리턴 추정"
+      - output: "PF 전체의 기대 수익률 수치 제시. 수치만"
+    reasoning: "수치만. 투자 판단은 안 함"
+
+tool_responsibilities:
+  - yahoo_finance: 데이터 취득만 (가격·재무)
+  - graphrag: 과거 데이터 취득만
+  - 기술적 계산 (RSI/SMA/Beta/VaR) 은 에이전트가 code interpreter 로 실행
+  - portfolio.csv 는 파일 직접 읽기

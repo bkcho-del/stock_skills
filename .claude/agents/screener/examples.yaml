@@ -1,0 +1,368 @@
+# Screener Agent — Region·Theme·Preset 정의 & Few-shot Examples
+# 수치는 샘플. 에이전트가 사용자 의도·시장 상황에 맞춰 자율적으로 조정한다.
+
+# ---------------------------------------------------------------------------
+# Region 정의 (지역별 거래소·통화)
+# yfinance EquityQuery 용. 임계값은 에이전트가 자율 판단한다.
+# ---------------------------------------------------------------------------
+regions:
+  jp:   { aliases: ["japan", "jp"],       exchanges: ["JPX"],       currency: "JPY", suffix: ".T"  }
+  us:   { aliases: ["us"],                exchanges: ["NMS","NYQ","ASE","NGM","NCM","PCX"], currency: "USD", suffix: ""   }
+  sg:   { aliases: ["sg", "singapore"],   exchanges: ["SES"],       currency: "SGD", suffix: ".SI" }
+  th:   { aliases: ["th", "thailand"],    exchanges: ["SET"],       currency: "THB", suffix: ".BK" }
+  my:   { aliases: ["my", "malaysia"],    exchanges: ["KLS"],       currency: "MYR", suffix: ".KL" }
+  id:   { aliases: ["id", "indonesia"],   exchanges: ["JKT"],       currency: "IDR", suffix: ".JK" }
+  ph:   { aliases: ["ph", "philippines"], exchanges: ["PHP","PHS"], currency: "PHP", suffix: ".PS" }
+  hk:   { aliases: ["hk", "hongkong"],    exchanges: ["HKG"],       currency: "HKD", suffix: ".HK" }
+  kr:   { aliases: ["kr", "korea"],       exchanges: ["KSC","KOE"], currency: "KRW", suffix: ".KS" }
+  tw:   { aliases: ["tw", "taiwan"],      exchanges: ["TAI","TWO"], currency: "TWD", suffix: ".TW" }
+  cn:   { aliases: ["cn", "china"],       exchanges: ["SHH","SHZ"], currency: "CNY", suffix: ".SS" }
+
+region_groups:
+  asean: ["sg", "th", "my", "id", "ph"]
+
+# ---------------------------------------------------------------------------
+# Theme 정의 (테마별 업종 매핑)
+# 테마 지정 시 해당 industries 로 필터.
+# ---------------------------------------------------------------------------
+themes:
+  ai:
+    description: "AI·반도체"
+    industries:
+      - Semiconductors
+      - Semiconductor Equipment & Materials
+      - Software—Infrastructure
+      - Electronic Components
+
+  ev:
+    description: "EV·차세대 자동차"
+    industries:
+      - Auto Manufacturers
+      - Electrical Equipment & Parts
+      - Electronic Components
+
+  cloud-saas:
+    description: "클라우드·SaaS"
+    industries:
+      - Software—Infrastructure
+      - Software—Application
+      - Internet Content & Information
+
+  cybersecurity:
+    description: "사이버 보안"
+    industries:
+      - Software—Infrastructure
+      - Internet Content & Information
+
+  biotech:
+    description: "바이오테크·신약"
+    industries:
+      - Biotechnology
+      - Drug Manufacturers—Specialty & Generic
+      - Medical Devices
+
+  renewable-energy:
+    description: "재생 가능 에너지"
+    industries:
+      - Solar
+      - Utilities—Renewable
+      - Electrical Equipment & Parts
+
+  fintech:
+    description: "핀테크"
+    industries:
+      - Credit Services
+      - Software—Application
+      - Banks—Regional
+
+  defense:
+    description: "방위·항공우주"
+    industries:
+      - Aerospace & Defense
+      - Specialty Industrial Machinery  # 일본 방위 대형주 (미쓰비시중공업·IHI·가와사키중공업 등)
+
+  healthcare:
+    description: "헬스케어"
+    industries:
+      - Healthcare Plans
+      - Medical Devices
+      - Diagnostics & Research
+
+  # === 한국 특화 테마 (kr region 우선) ===
+  k-battery:
+    description: "2차전지·배터리 (K-배터리)"
+    industries:
+      - Electrical Equipment & Parts
+      - Specialty Chemicals
+      - Auto Parts
+    keywords: ["2차전지", "배터리", "양극재", "음극재", "전해질", "분리막"]
+    example_symbols: ["373220.KS", "006400.KS", "051910.KS"]  # LG에너지솔루션·삼성SDI·LG화학
+
+  k-semi:
+    description: "한국 반도체 (메모리·파운드리·장비)"
+    industries:
+      - Semiconductors
+      - Semiconductor Equipment & Materials
+    keywords: ["메모리", "DRAM", "NAND", "HBM", "파운드리", "소부장"]
+    example_symbols: ["005930.KS", "000660.KS"]  # 삼성전자·SK하이닉스
+
+  k-bio:
+    description: "K-바이오·제약 (CDMO·신약·바이오시밀러)"
+    industries:
+      - Biotechnology
+      - Drug Manufacturers—Specialty & Generic
+    keywords: ["CDMO", "신약", "바이오시밀러", "세포치료제", "유전자치료제"]
+    example_symbols: ["207940.KS", "326030.KS", "068270.KS"]  # 삼성바이오로직스·SK바이오팜·셀트리온
+
+  k-defense:
+    description: "K-방산 (수출 모멘텀)"
+    industries:
+      - Aerospace & Defense
+      - Specialty Industrial Machinery
+    keywords: ["방산", "K2전차", "K9자주포", "FA-50", "천궁"]
+    example_symbols: ["012450.KS", "272210.KS", "047810.KS"]  # 한화에어로스페이스·한화시스템·한국항공우주
+
+  k-ship:
+    description: "K-조선 (LNG선·친환경 선박)"
+    industries:
+      - Aerospace & Defense
+      - Industrial Distribution
+    keywords: ["LNG선", "친환경선박", "수주잔고", "슈퍼사이클"]
+    example_symbols: ["009540.KS", "010140.KS", "042660.KS"]  # HD한국조선해양·삼성중공업·한화오션
+
+  k-content:
+    description: "K-콘텐츠 (엔터·미디어·게임)"
+    industries:
+      - Entertainment
+      - Electronic Gaming & Multimedia
+      - Broadcasting
+    keywords: ["K팝", "드라마", "웹툰", "OTT", "게임"]
+    example_symbols: ["352820.KQ", "035720.KS", "036570.KS"]  # 하이브·카카오·엔씨소프트
+
+  k-nuclear:
+    description: "원전·SMR (K-원전)"
+    industries:
+      - Utilities—Regulated Electric
+      - Specialty Industrial Machinery
+    keywords: ["원전", "SMR", "원자력", "UAE", "체코"]
+    example_symbols: ["034020.KS", "015760.KS"]  # 두산에너빌리티·한국전력
+
+# ---------------------------------------------------------------------------
+# Preset 정의 (전략 설명과 모드. 수치는 examples 의 few-shot 으로 전달)
+# ---------------------------------------------------------------------------
+presets:
+  value:             "전통적 밸류 투자 (저 PER·저 PBR)"
+  high-dividend:     "고배당주 (배당 수익률 중시)"
+  growth:            { description: "순성장주 (고 ROE·고성장)", mode: "growth" }
+  growth-value:      "성장 밸류 (성장성 + 저평가도)"
+  deep-value:        "딥 밸류 (매우 낮은 PER/PBR)"
+  quality:           "퀄리티 밸류 (고 ROE + 저평가)"
+  pullback:          { description: "풀백 매수형 (상승 추세 중 일시 조정)", mode: "pullback" }
+  alpha:             { description: "알파 시그널 (저평가 + 변화의 질 + 풀백)", mode: "alpha" }
+  trending:          { description: "X 트렌드 종목 (SNS 화제 + FA 평가)", mode: "trending" }
+  shareholder-return: "고환원 종목 (배당 + 자사주 매입)"
+  high-growth:       "고성장주 (매출 급성장·PSR 로 버블 방지)"
+  small-cap-growth:  "소형 급성장주 (텐배거 후보)"
+  contrarian:        { description: "역추세 후보 (기술적 과매도 × 펀더 견조)", mode: "contrarian" }
+  momentum:          { description: "모멘텀 (급등·브레이크아웃 검출)", mode: "momentum" }
+  long-term:         "장기 투자 적합성 (고 ROE·배당·안정 성장)"
+  market-darling:    "시장 기대 종목 (고 PER 허용·EPS 급성장)"
+
+# ---------------------------------------------------------------------------
+# Few-shot Examples
+# ---------------------------------------------------------------------------
+examples:
+  # === 저평가 계열 ===
+  - intent: "저평가된 일본 주식"
+    params: { region: japan, preset: value, max_per: 15, max_pbr: 1.5, min_roe: 0.08 }
+    scoring: "PER(25)+PBR(25)+배당(20)+ROE(15)+성장(15)=100점"
+    reasoning: "일반적 저평가 기준. 시장 환경에 따라 완화 가능"
+
+  - intent: "초저평가 주식"
+    params: { region: japan, preset: deep-value, max_per: 8, max_pbr: 0.5 }
+    scoring: "PER(30)+PBR(30)+배당(20)+ROE(10)+성장(10)=100점"
+    reasoning: "딥 밸류. PER/PBR 배분을 높임. 유동성 리스크 주의"
+
+  # === 배당 계열 ===
+  - intent: "미국 고배당주"
+    params: { region: us, preset: high-dividend, min_dividend_yield: 0.03, min_roe: 0.10 }
+    scoring: "배당(35)+PER(20)+PBR(15)+ROE(15)+성장(15)=100점"
+    reasoning: "배당 수익률 배분을 최대화. 미국 배당 기준은 3% 이상이 기준"
+
+  - intent: "주주 환원이 두터운 주식"
+    params: { region: japan, preset: shareholder-return, min_total_return: 0.05 }
+    scoring: "총환원율(30)+PER(20)+PBR(15)+ROE(20)+성장(15)=100점"
+    reasoning: "배당+자사주 매입의 총환원율로 평가"
+
+  # === 성장 계열 ===
+  - intent: "그로스 주식"
+    params: { region: japan, preset: growth, min_revenue_growth: 0.15, min_roe: 0.12 }
+    scoring: "성장(30)+ROE(25)+PER(20)+PBR(15)+배당(10)=100점"
+    reasoning: "성장률과 ROE 배분을 높임. PER/PBR 제약은 완화"
+
+  - intent: "성장과 저평가 균형이 좋은 주식"
+    params: { region: japan, preset: growth-value, min_revenue_growth: 0.10, max_per: 20, min_roe: 0.10 }
+    scoring: "PER(20)+PBR(20)+성장(25)+ROE(20)+배당(15)=100점"
+    reasoning: "성장과 저평가를 균등 평가. GARP (Growth At Reasonable Price) 전략"
+
+  - intent: "폭발적으로 성장하는 주식"
+    params: { region: us, preset: high-growth, min_revenue_growth: 0.20, max_psr: 20 }
+    scoring: "매출 성장(40)+ROE(20)+PSR(20)+마진 개선(20)=100점"
+    reasoning: "매출 성장률 중시. 적자도 가능. PSR 로 과대평가 필터"
+
+  - intent: "소형 성장주"
+    params: { region: japan, preset: small-cap-growth, min_revenue_growth: 0.20, max_psr: 15 }
+    scoring: "매출 성장(40)+ROE(20)+PSR(20)+마진 개선(20)=100점"
+    reasoning: "텐배거 후보. 시가총액 1000억 엔 이하"
+
+  # === 퀄리티 계열 ===
+  - intent: "고품질 종목"
+    params: { region: japan, preset: quality, min_roe: 0.15, min_revenue_growth: 0.05 }
+    scoring: "ROE(35)+PER/PBR(35)+배당(20)+안정성(10)=100점"
+    reasoning: "ROE 와 저평가도 배분 최대화. 안정적 고수익 기업"
+
+  - intent: "장기 보유 가능한 주식"
+    params: { region: japan, preset: long-term, min_roe: 0.10, min_dividend_yield: 0.02 }
+    scoring: "ROE(25)+PER(20)+PBR(15)+배당(25)+성장(15)=100점"
+    reasoning: "배당과 ROE 균형. 5년 이상 바이앤홀드 용"
+
+  - intent: "시장 기대주"
+    params: { region: us, preset: market-darling, min_revenue_growth: 0.15, min_roe: 0.12 }
+    scoring: "성장(35)+ROE(25)+PER 역배점(20)+마진(20)=100점"
+    reasoning: "고 PER 라도 성장으로 정당화 가능한 종목. PER 는 높을수록 스코어 UP (역배점)"
+
+  # === 특수 mode 계열 ===
+  - intent: "풀백 종목"
+    mode: pullback
+    params: { region: japan, max_per: 20, min_roe: 0.08 }
+    reasoning: "상승 추세 중 일시 조정 검출. RSI<40 + BB 하단 접근 + 바운스 스코어"
+
+  - intent: "급등 종목"
+    mode: momentum
+    params: { region: japan, min_52wk_change: 0.20 }
+    reasoning: "RSI/MACD/거래량/52주 변화율의 4축 스코어"
+
+  - intent: "X 화제 주식"
+    mode: trending
+    params: { region: japan }
+    reasoning: "Grok API 로 X/Web 상의 화제 종목 검출, FA 평가 부가"
+
+  - intent: "역추세 후보"
+    mode: contrarian
+    params: { region: japan, max_per: 15, min_roe: 0.03 }
+    reasoning: "기술적 과매도 × 펀더 견조. RSI<30 + BB 하단 이탈"
+
+  - intent: "좋은 주식 있어?"
+    mode: alpha
+    params: { region: japan }
+    reasoning: "4단 파이프라인 (저평가+변화의 질+풀백+2축 스코어)"
+
+  # === 테마 × 프리셋 ===
+  - intent: "AI 관련 저평가주"
+    params: { region: us, preset: value, theme: ai, max_per: 25 }
+    reasoning: "AI 테마는 PER 허용도를 넓힘. 반도체·클라우드 포함"
+
+  - intent: "반도체 성장주"
+    params: { region: us, preset: high-growth, theme: ai }
+    reasoning: "반도체는 ai 테마에 포함. 성장률 중시로 검색"
+
+  - intent: "방위 관련 저평가"
+    params: { region: us, preset: value, theme: defense }
+    reasoning: "defense 테마. 항공우주·군수 섹터"
+
+  - intent: "EV 관련 성장 밸류"
+    params: { region: japan, preset: growth-value, theme: ev }
+    reasoning: "EV 테마 × 성장+저평가 균형"
+
+  - intent: "바이오 주식 중 퀄리티 높은 것"
+    params: { region: us, preset: quality, theme: biotech }
+    reasoning: "biotech 테마 × ROE 중시 퀄리티 필터"
+
+  - intent: "한국 반도체 주식"
+    params: { region: kr, preset: value, theme: ai }
+    reasoning: "반도체는 ai 테마. kr 지역의 PER 기준은 japan 보다 낮은 편"
+
+  # === 한국 특화 테마 ===
+  - intent: "2차전지 주식 괜찮은 거 있어?"
+    params: { region: kr, preset: growth-value, theme: k-battery, min_revenue_growth: 0.10 }
+    reasoning: "K-배터리 (LG엔솔·삼성SDI·LG화학 등). 전기차 침투율과 동반. 중국 경쟁 리스크 주시"
+
+  - intent: "K-방산 관련주"
+    params: { region: kr, preset: growth, theme: k-defense }
+    reasoning: "한화에어로스페이스·LIG넥스원 등. 수출 수주잔고와 지정학 리스크가 드라이버"
+
+  - intent: "K-바이오 저평가주"
+    params: { region: kr, preset: value, theme: k-bio }
+    reasoning: "삼바·셀트리온 등. CDMO·바이오시밀러 매출 성장률 확인"
+
+  - intent: "조선주 사이클 진입 가능성?"
+    params: { region: kr, preset: momentum, theme: k-ship }
+    reasoning: "LNG선 슈퍼사이클·수주잔고 증가세. HD한국조선해양·한화오션"
+
+  - intent: "K팝·콘텐츠 주식"
+    params: { region: kr, preset: growth, theme: k-content }
+    reasoning: "하이브·SM·카카오엔터 등. 글로벌 스트리밍·팬덤 모멘텀"
+
+  - intent: "SMR·원전 관련주"
+    params: { region: kr, preset: quality, theme: k-nuclear }
+    reasoning: "두산에너빌리티·한전. 체코 수주·UAE 모멘텀. 정책 리스크 주시"
+
+  - intent: "삼성전자 분석해줘"  # 국내 대표주, analyst 가 처리하지만 examples 참조
+    params: { region: kr, preset: quality }
+    reasoning: "코스피 대장주. 삼성전자는 005930.KS 로 조회"
+
+  # === 지역별 임계값 ===
+  - intent: "홍콩 고배당주"
+    params: { region: hk, preset: high-dividend, min_dividend_yield: 0.04 }
+    reasoning: "홍콩은 배당 수익률 수준이 높음. 4% 이상 기준"
+
+  - intent: "대만 밸류주"
+    params: { region: tw, preset: value, max_per: 12, max_pbr: 1.2 }
+    reasoning: "대만은 PER 수준이 낮은 편. 일본보다 엄격한 기준"
+
+  - intent: "싱가포르 고배당주"
+    params: { region: sg, preset: high-dividend, min_dividend_yield: 0.04 }
+    reasoning: "SGX 는 배당 수익률 수준이 높은 편. 단주 100주"
+
+  - intent: "인도네시아 성장주"
+    params: { region: id, preset: growth, min_revenue_growth: 0.15 }
+    reasoning: "신흥국은 성장률 기준을 높게. 유동성 리스크 주의"
+
+  - intent: "ASEAN 전체에서 찾아줘"
+    params: { region: asean, preset: alpha }
+    reasoning: "asean 은 sg/th/my/id/ph 의 여러 지역에 자동 전개"
+
+  # === 시장 환경 컨텍스트 ===
+  - intent: "지금 장세에서 뭘 사면 돼? (F&G 25: 공포)"
+    params: { region: japan, preset: contrarian }
+    reasoning: "공포지수 낮음 → 역추세 전략 유효. 과매도 종목 검출"
+
+  - intent: "장세가 과열인 가운데 안전한 주식 (F&G 80: 탐욕)"
+    params: { region: japan, preset: quality }
+    reasoning: "과열 장세 → 퀄리티 중시. 고 ROE·안정 종목으로 디펜시브"
+
+  - intent: "금리 상승 국면에서 유리한 주식"
+    params: { region: japan, preset: value, sector: "Financials" }
+    reasoning: "금리 상승 → 금융 섹터 수혜. 밸류 전략과 조합"
+
+  - intent: "엔저 메리트 주식"
+    params: { region: japan, preset: growth, sector: "Technology" }
+    reasoning: "엔저 → 수출·테크 기업 수혜. 성장 전략으로 검색"
+
+  - intent: "경기 침체 내성 있는 주식"
+    params: { region: us, preset: quality, sector: "Consumer Defensive" }
+    reasoning: "경기 후퇴 우려 → 디펜시브 섹터 × 퀄리티"
+
+# 스코어링 배분 원칙
+scoring_principles:
+  - preset 에 따라 스코어 배분이 다름. 에이전트는 preset 에 맞는 배분을 의식한다
+  - value 계열: PER/PBR 배분이 높음
+  - growth 계열: 성장률/ROE 배분이 높음. PER 제약은 완화
+  - quality 계열: ROE 배분이 가장 높음
+  - market-darling: PER 는 역배점 (고 PER = 고 스코어)
+  - 지역에 따라 임계값이 다름 (신흥국은 PER 기준 낮고, 배당 기준 높음 등)
+
+tool_responsibilities:
+  - 이상값 가드 (배당 수익률>15%, PBR<0.1 등 살균)
+  - 지역별 임계값 조정 (소형주 시가총액 기준 등)
+  - EquityQuery 빌드·API 호출
