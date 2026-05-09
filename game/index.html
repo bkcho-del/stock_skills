@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pixel Arcade · 미니 게임 홈페이지</title>
+<style>
+  :root {
+    --bg-0: #0b0d1a;
+    --bg-1: #131634;
+    --bg-2: #1b1f4a;
+    --accent: #7c5cff;
+    --accent-2: #00e5d1;
+    --accent-3: #ff5e9c;
+    --text: #e8ebff;
+    --text-dim: #9aa1d6;
+    --grid: #20254f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background:
+      radial-gradient(circle at 20% 0%, rgba(124,92,255,0.25), transparent 50%),
+      radial-gradient(circle at 80% 100%, rgba(0,229,209,0.18), transparent 50%),
+      var(--bg-0);
+    color: var(--text);
+    font-family: 'Pretendard', 'Apple SD Gothic Neo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  /* ================= NAV ================= */
+  nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 6vw;
+    backdrop-filter: blur(12px);
+    background: rgba(11,13,26,0.55);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .logo {
+    font-weight: 900;
+    font-size: 1.35rem;
+    letter-spacing: 1px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .logo span { color: var(--accent-3); -webkit-text-fill-color: var(--accent-3); }
+  .nav-links { display: flex; gap: 28px; }
+  .nav-links a {
+    color: var(--text-dim);
+    font-size: 0.95rem;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+
+  /* ================= HERO ================= */
+  .hero {
+    text-align: center;
+    padding: 90px 6vw 60px;
+  }
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border: 1px solid rgba(124,92,255,0.4);
+    border-radius: 999px;
+    font-size: 0.8rem;
+    color: var(--accent-2);
+    margin-bottom: 22px;
+    background: rgba(124,92,255,0.1);
+  }
+  .hero h1 {
+    font-size: clamp(2.2rem, 6vw, 4.2rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 18px;
+  }
+  .hero h1 .grad {
+    background: linear-gradient(135deg, var(--accent), var(--accent-3) 60%, var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero p {
+    color: var(--text-dim);
+    font-size: 1.1rem;
+    max-width: 580px;
+    margin: 0 auto 36px;
+    line-height: 1.6;
+  }
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 28px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-3));
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    color: white;
+    font-size: 1rem;
+    transition: transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 10px 30px rgba(124,92,255,0.35);
+  }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(124,92,255,0.5); }
+
+  /* ================= GAME PICKER ================= */
+  .picker {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 0 6vw 30px;
+  }
+  .pick-btn {
+    padding: 12px 22px;
+    background: var(--bg-1);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--text-dim);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .pick-btn:hover { color: var(--text); border-color: var(--accent); }
+  .pick-btn.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-3));
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 8px 22px rgba(124,92,255,0.4);
+  }
+
+  /* ================= GAME STAGE ================= */
+  .stage {
+    display: flex;
+    justify-content: center;
+    padding: 30px 6vw 80px;
+  }
+  .game-card {
+    background: linear-gradient(180deg, rgba(27,31,74,0.8), rgba(19,22,52,0.8));
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 22px;
+    padding: 28px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    width: 100%;
+    max-width: 560px;
+  }
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .game-title { font-size: 1.4rem; font-weight: 800; }
+  .game-title .icon { margin-right: 8px; }
+  .scores {
+    display: flex;
+    gap: 10px;
+  }
+  .score-box {
+    background: rgba(124,92,255,0.15);
+    border: 1px solid rgba(124,92,255,0.3);
+    padding: 6px 14px;
+    border-radius: 8px;
+    text-align: center;
+    min-width: 70px;
+  }
+  .score-box .label {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .score-box .value {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--accent-2);
+  }
+
+  canvas {
+    display: block;
+    background: var(--bg-0);
+    border-radius: 12px;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border: 1px solid var(--grid);
+    image-rendering: pixelated;
+  }
+  .game-2048 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    background: var(--bg-0);
+    padding: 10px;
+    border-radius: 12px;
+    aspect-ratio: 1 / 1;
+    border: 1px solid var(--grid);
+  }
+  .tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(124,92,255,0.08);
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: clamp(1.2rem, 4vw, 2rem);
+    transition: transform 0.12s, background 0.12s;
+    color: var(--text);
+  }
+  .t-2    { background: #2a2f5e; }
+  .t-4    { background: #353a78; }
+  .t-8    { background: #4a4ab0; color: #fff; }
+  .t-16   { background: #6a4cd6; color: #fff; }
+  .t-32   { background: #8a4ce4; color: #fff; }
+  .t-64   { background: #c44ce4; color: #fff; }
+  .t-128  { background: #e44c9c; color: #fff; }
+  .t-256  { background: #ff5e9c; color: #fff; }
+  .t-512  { background: #ff8a3a; color: #fff; }
+  .t-1024 { background: #ffd23a; color: #1b1f4a; }
+  .t-2048 { background: linear-gradient(135deg, #00e5d1, #7c5cff); color: #fff; box-shadow: 0 0 30px rgba(0,229,209,0.5); }
+
+  .controls {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .help {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  .help kbd {
+    background: var(--bg-2);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.1);
+    font-family: monospace;
+    font-size: 0.8rem;
+  }
+  .btn {
+    padding: 10px 18px;
+    background: var(--bg-2);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text);
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); background: rgba(124,92,255,0.15); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-3));
+    border: none;
+  }
+  .btn-primary:hover { transform: translateY(-1px); }
+
+  /* ================= MOBILE PAD ================= */
+  .dpad {
+    display: none;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    gap: 6px;
+    margin: 18px auto 0;
+    justify-content: center;
+  }
+  .dpad button {
+    background: var(--bg-2);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text);
+    font-size: 1.4rem;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .dpad button:active { background: var(--accent); }
+  .dpad .up    { grid-column: 2; grid-row: 1; }
+  .dpad .left  { grid-column: 1; grid-row: 2; }
+  .dpad .right { grid-column: 3; grid-row: 2; }
+  .dpad .down  { grid-column: 2; grid-row: 3; }
+
+  @media (max-width: 640px) {
+    .dpad { display: grid; }
+    .nav-links { display: none; }
+    .hero { padding-top: 50px; }
+  }
+
+  /* ================= GAME OVER OVERLAY ================= */
+  .overlay {
+    position: relative;
+  }
+  .overlay-content {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(11,13,26,0.85);
+    backdrop-filter: blur(6px);
+    border-radius: 12px;
+    z-index: 5;
+    text-align: center;
+    padding: 20px;
+  }
+  .overlay-content.show { display: flex; }
+  .overlay-content h3 {
+    font-size: 1.8rem;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .overlay-content p {
+    color: var(--text-dim);
+    margin-bottom: 20px;
+  }
+
+  /* ================= FEATURES ================= */
+  .features {
+    padding: 60px 6vw 80px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .feature {
+    background: rgba(27,31,74,0.5);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 28px;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .feature:hover { transform: translateY(-4px); border-color: rgba(124,92,255,0.5); }
+  .feature .emoji { font-size: 2rem; margin-bottom: 12px; display: block; }
+  .feature h4 { font-size: 1.1rem; margin-bottom: 8px; }
+  .feature p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.5; }
+
+  footer {
+    text-align: center;
+    padding: 30px 6vw;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">PIXEL<span>·</span>ARCADE</div>
+  <div class="nav-links">
+    <a href="#play">플레이</a>
+    <a href="#features">특징</a>
+    <a href="#" onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'}); return false;">랭킹</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-badge">⚡ 브라우저에서 바로 즐기는 미니 게임</div>
+  <h1>잠깐의 휴식,<br /><span class="grad">한 판 즐겨보세요</span></h1>
+  <p>설치도 회원가입도 필요 없습니다. 키보드 화살표 또는 화면 버튼으로 바로 시작하세요.</p>
+  <button class="cta" onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'})">
+    🎮 지금 플레이하기
+  </button>
+</section>
+
+<div class="picker" id="play">
+  <button class="pick-btn active" data-game="snake">🐍 스네이크</button>
+  <button class="pick-btn" data-game="2048">🧩 2048</button>
+</div>
+
+<section class="stage">
+  <div class="game-card">
+
+    <!-- ============ SNAKE ============ -->
+    <div id="game-snake">
+      <div class="game-header">
+        <div class="game-title"><span class="icon">🐍</span>Snake</div>
+        <div class="scores">
+          <div class="score-box">
+            <div class="label">점수</div>
+            <div class="value" id="snake-score">0</div>
+          </div>
+          <div class="score-box">
+            <div class="label">최고</div>
+            <div class="value" id="snake-best">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="overlay">
+        <canvas id="snake-canvas" width="400" height="400"></canvas>
+        <div class="overlay-content" id="snake-overlay">
+          <h3>🎮 Game Over</h3>
+          <p>다시 도전해보세요!</p>
+          <button class="btn btn-primary" onclick="Snake.start()">다시 시작</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="help">
+          <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> 으로 이동 · <kbd>Space</kbd> 로 일시정지
+        </div>
+        <div>
+          <button class="btn" onclick="Snake.pauseToggle()" id="snake-pause">⏸ 일시정지</button>
+          <button class="btn btn-primary" onclick="Snake.start()">↻ 재시작</button>
+        </div>
+      </div>
+      <div class="dpad">
+        <button class="up"    onclick="Snake.setDir(0,-1)">▲</button>
+        <button class="left"  onclick="Snake.setDir(-1,0)">◀</button>
+        <button class="right" onclick="Snake.setDir(1,0)">▶</button>
+        <button class="down"  onclick="Snake.setDir(0,1)">▼</button>
+      </div>
+    </div>
+
+    <!-- ============ 2048 ============ -->
+    <div id="game-2048" style="display:none">
+      <div class="game-header">
+        <div class="game-title"><span class="icon">🧩</span>2048</div>
+        <div class="scores">
+          <div class="score-box">
+            <div class="label">점수</div>
+            <div class="value" id="g2048-score">0</div>
+          </div>
+          <div class="score-box">
+            <div class="label">최고</div>
+            <div class="value" id="g2048-best">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="overlay">
+        <div class="game-2048" id="g2048-board"></div>
+        <div class="overlay-content" id="g2048-overlay">
+          <h3 id="g2048-msg">🎮 Game Over</h3>
+          <p>타일을 합쳐 2048을 만들어보세요!</p>
+          <button class="btn btn-primary" onclick="Game2048.start()">다시 시작</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="help">
+          <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> 으로 타일 이동 · 같은 숫자가 만나면 합쳐집니다
+        </div>
+        <div>
+          <button class="btn btn-primary" onclick="Game2048.start()">↻ 재시작</button>
+        </div>
+      </div>
+      <div class="dpad">
+        <button class="up"    onclick="Game2048.move('up')">▲</button>
+        <button class="left"  onclick="Game2048.move('left')">◀</button>
+        <button class="right" onclick="Game2048.move('right')">▶</button>
+        <button class="down"  onclick="Game2048.move('down')">▼</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="feature">
+    <span class="emoji">⚡</span>
+    <h4>설치 불필요</h4>
+    <p>브라우저만 있으면 PC, 모바일 어디서나 바로 플레이할 수 있습니다.</p>
+  </div>
+  <div class="feature">
+    <span class="emoji">🏆</span>
+    <h4>로컬 최고 점수</h4>
+    <p>당신의 최고 기록은 브라우저에 저장되어 다음 방문에도 유지됩니다.</p>
+  </div>
+  <div class="feature">
+    <span class="emoji">📱</span>
+    <h4>터치 컨트롤</h4>
+    <p>모바일에서는 화면 D-Pad로 편하게 조작할 수 있습니다.</p>
+  </div>
+  <div class="feature">
+    <span class="emoji">🎨</span>
+    <h4>레트로 디자인</h4>
+    <p>네온 픽셀 무드의 깔끔한 인터페이스로 눈의 피로를 줄였습니다.</p>
+  </div>
+</section>
+
+<footer>
+  © 2026 Pixel Arcade · 잠깐의 즐거움을 위한 미니 게임 모음
+</footer>
+
+<script>
+/* =====================================================
+   GAME PICKER
+===================================================== */
+document.querySelectorAll('.pick-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pick-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const game = btn.dataset.game;
+    document.getElementById('game-snake').style.display = (game === 'snake') ? '' : 'none';
+    document.getElementById('game-2048').style.display = (game === '2048') ? '' : 'none';
+    if (game === 'snake') Snake.start();
+    if (game === '2048') Game2048.start();
+  });
+});
+
+/* =====================================================
+   SNAKE
+===================================================== */
+const Snake = (() => {
+  const canvas = document.getElementById('snake-canvas');
+  const ctx = canvas.getContext('2d');
+  const SIZE = 20;
+  const COLS = canvas.width / SIZE;
+  const ROWS = canvas.height / SIZE;
+  const scoreEl = document.getElementById('snake-score');
+  const bestEl = document.getElementById('snake-best');
+  const overlayEl = document.getElementById('snake-overlay');
+  const pauseBtn = document.getElementById('snake-pause');
+
+  let snake, dir, nextDir, food, score, best, alive, paused, timer;
+  best = parseInt(localStorage.getItem('snake-best') || '0', 10);
+  bestEl.textContent = best;
+
+  function spawnFood() {
+    while (true) {
+      const x = Math.floor(Math.random() * COLS);
+      const y = Math.floor(Math.random() * ROWS);
+      if (!snake.some(s => s.x === x && s.y === y)) return { x, y };
+    }
+  }
+
+  function start() {
+    snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+    dir = { x: 1, y: 0 };
+    nextDir = { x: 1, y: 0 };
+    food = spawnFood();
+    score = 0;
+    alive = true;
+    paused = false;
+    scoreEl.textContent = '0';
+    overlayEl.classList.remove('show');
+    pauseBtn.textContent = '⏸ 일시정지';
+    if (timer) clearInterval(timer);
+    timer = setInterval(tick, 110);
+    draw();
+  }
+
+  function setDir(x, y) {
+    if (snake.length > 1 && (dir.x + x === 0) && (dir.y + y === 0)) return;
+    nextDir = { x, y };
+  }
+
+  function pauseToggle() {
+    if (!alive) return;
+    paused = !paused;
+    pauseBtn.textContent = paused ? '▶ 재개' : '⏸ 일시정지';
+  }
+
+  function tick() {
+    if (paused || !alive) return;
+    dir = nextDir;
+    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+    if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS ||
+        snake.some(s => s.x === head.x && s.y === head.y)) {
+      alive = false;
+      overlayEl.classList.add('show');
+      if (score > best) {
+        best = score;
+        localStorage.setItem('snake-best', best);
+        bestEl.textContent = best;
+      }
+      return;
+    }
+
+    snake.unshift(head);
+    if (head.x === food.x && head.y === food.y) {
+      score += 10;
+      scoreEl.textContent = score;
+      food = spawnFood();
+    } else {
+      snake.pop();
+    }
+    draw();
+  }
+
+  function draw() {
+    ctx.fillStyle = '#0b0d1a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // grid
+    ctx.strokeStyle = '#161a3a';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= COLS; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * SIZE, 0);
+      ctx.lineTo(i * SIZE, canvas.height);
+      ctx.stroke();
+    }
+    for (let i = 0; i <= ROWS; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, i * SIZE);
+      ctx.lineTo(canvas.width, i * SIZE);
+      ctx.stroke();
+    }
+
+    // food
+    const fx = food.x * SIZE, fy = food.y * SIZE;
+    ctx.shadowColor = '#ff5e9c';
+    ctx.shadowBlur = 15;
+    ctx.fillStyle = '#ff5e9c';
+    ctx.beginPath();
+    ctx.arc(fx + SIZE / 2, fy + SIZE / 2, SIZE / 2 - 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // snake
+    snake.forEach((s, i) => {
+      const grad = ctx.createLinearGradient(s.x * SIZE, s.y * SIZE, s.x * SIZE + SIZE, s.y * SIZE + SIZE);
+      if (i === 0) {
+        grad.addColorStop(0, '#00e5d1');
+        grad.addColorStop(1, '#7c5cff');
+      } else {
+        grad.addColorStop(0, '#7c5cff');
+        grad.addColorStop(1, '#4a3aa8');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(s.x * SIZE + 1, s.y * SIZE + 1, SIZE - 2, SIZE - 2);
+    });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (document.getElementById('game-snake').style.display === 'none') return;
+    if (e.key === 'ArrowUp')    { e.preventDefault(); setDir(0,-1); }
+    if (e.key === 'ArrowDown')  { e.preventDefault(); setDir(0, 1); }
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); setDir(-1,0); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); setDir(1, 0); }
+    if (e.key === ' ')          { e.preventDefault(); pauseToggle(); }
+  });
+
+  return { start, setDir, pauseToggle };
+})();
+
+/* =====================================================
+   2048
+===================================================== */
+const Game2048 = (() => {
+  const boardEl = document.getElementById('g2048-board');
+  const scoreEl = document.getElementById('g2048-score');
+  const bestEl = document.getElementById('g2048-best');
+  const overlayEl = document.getElementById('g2048-overlay');
+  const msgEl = document.getElementById('g2048-msg');
+  const SIZE = 4;
+
+  let grid, score, best, alive, won;
+  best = parseInt(localStorage.getItem('g2048-best') || '0', 10);
+  bestEl.textContent = best;
+
+  function start() {
+    grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+    score = 0;
+    alive = true;
+    won = false;
+    scoreEl.textContent = '0';
+    overlayEl.classList.remove('show');
+    addRandom(); addRandom();
+    render();
+  }
+
+  function addRandom() {
+    const empty = [];
+    for (let r = 0; r < SIZE; r++)
+      for (let c = 0; c < SIZE; c++)
+        if (grid[r][c] === 0) empty.push([r, c]);
+    if (!empty.length) return false;
+    const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+    grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+    return true;
+  }
+
+  function render() {
+    boardEl.innerHTML = '';
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const v = grid[r][c];
+        const cell = document.createElement('div');
+        cell.className = 'tile' + (v ? ' t-' + v : '');
+        cell.textContent = v || '';
+        boardEl.appendChild(cell);
+      }
+    }
+  }
+
+  function compress(row) {
+    const filtered = row.filter(v => v);
+    let gained = 0;
+    for (let i = 0; i < filtered.length - 1; i++) {
+      if (filtered[i] === filtered[i + 1]) {
+        filtered[i] *= 2;
+        gained += filtered[i];
+        if (filtered[i] === 2048) won = true;
+        filtered.splice(i + 1, 1);
+      }
+    }
+    while (filtered.length < SIZE) filtered.push(0);
+    return { row: filtered, gained };
+  }
+
+  function move(direction) {
+    if (!alive) return;
+    let moved = false;
+    let gained = 0;
+    const before = JSON.stringify(grid);
+
+    function transpose(g) {
+      const t = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+      for (let r = 0; r < SIZE; r++)
+        for (let c = 0; c < SIZE; c++)
+          t[c][r] = g[r][c];
+      return t;
+    }
+
+    if (direction === 'left' || direction === 'right') {
+      for (let r = 0; r < SIZE; r++) {
+        let row = grid[r];
+        if (direction === 'right') row = row.reverse();
+        const { row: newRow, gained: g } = compress(row);
+        gained += g;
+        grid[r] = direction === 'right' ? newRow.reverse() : newRow;
+      }
+    } else {
+      grid = transpose(grid);
+      for (let r = 0; r < SIZE; r++) {
+        let row = grid[r];
+        if (direction === 'down') row = row.reverse();
+        const { row: newRow, gained: g } = compress(row);
+        gained += g;
+        grid[r] = direction === 'down' ? newRow.reverse() : newRow;
+      }
+      grid = transpose(grid);
+    }
+
+    if (JSON.stringify(grid) !== before) moved = true;
+
+    if (moved) {
+      score += gained;
+      scoreEl.textContent = score;
+      if (score > best) {
+        best = score;
+        localStorage.setItem('g2048-best', best);
+        bestEl.textContent = best;
+      }
+      addRandom();
+      render();
+
+      if (won) {
+        msgEl.textContent = '🏆 2048 달성!';
+        overlayEl.classList.add('show');
+        won = false;
+      } else if (!canMove()) {
+        alive = false;
+        msgEl.textContent = '🎮 Game Over';
+        overlayEl.classList.add('show');
+      }
+    }
+  }
+
+  function canMove() {
+    for (let r = 0; r < SIZE; r++)
+      for (let c = 0; c < SIZE; c++) {
+        if (grid[r][c] === 0) return true;
+        if (c < SIZE - 1 && grid[r][c] === grid[r][c + 1]) return true;
+        if (r < SIZE - 1 && grid[r][c] === grid[r + 1][c]) return true;
+      }
+    return false;
+  }
+
+  document.addEventListener('keydown', e => {
+    if (document.getElementById('game-2048').style.display === 'none') return;
+    if (e.key === 'ArrowUp')    { e.preventDefault(); move('up'); }
+    if (e.key === 'ArrowDown')  { e.preventDefault(); move('down'); }
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); move('left'); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); move('right'); }
+  });
+
+  return { start, move };
+})();
+
+/* =====================================================
+   TOUCH SWIPE (both games)
+===================================================== */
+let touchStart = null;
+document.addEventListener('touchstart', e => {
+  touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!touchStart) return;
+  const dx = e.changedTouches[0].clientX - touchStart.x;
+  const dy = e.changedTouches[0].clientY - touchStart.y;
+  if (Math.abs(dx) < 30 && Math.abs(dy) < 30) return;
+  const snakeOpen = document.getElementById('game-snake').style.display !== 'none';
+  if (Math.abs(dx) > Math.abs(dy)) {
+    if (snakeOpen) Snake.setDir(dx > 0 ? 1 : -1, 0);
+    else Game2048.move(dx > 0 ? 'right' : 'left');
+  } else {
+    if (snakeOpen) Snake.setDir(0, dy > 0 ? 1 : -1);
+    else Game2048.move(dy > 0 ? 'down' : 'up');
+  }
+  touchStart = null;
+}, { passive: true });
+
+/* =====================================================
+   BOOT
+===================================================== */
+Snake.start();
+Game2048.start();
+</script>
+</body>
+</html>
